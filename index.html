@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outil de pré-dimensionnement — Eau déminéralisée</title>
+<style>
+:root{--ink:#183247;--muted:#607482;--line:#d8e2e8;--bg:#f4f7f9;--blue:#176b87;--teal:#168b83;--orange:#b96b20;--red:#a83d3d;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:linear-gradient(120deg,#12344b,#176b87);color:white;padding:28px max(20px,calc((100vw - 1200px)/2))}
+header h1{margin:0 0 8px;font-size:clamp(23px,3vw,34px)}header p{margin:0;max-width:900px;color:#e3f0f5}
+main{max-width:1200px;margin:22px auto;padding:0 16px 50px}.notice{background:#fff8e9;border:1px solid #efd6a8;border-left:5px solid var(--orange);padding:13px 16px;border-radius:10px;margin-bottom:18px}
+.tabs{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0}.tabs button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 13px;border-radius:999px;cursor:pointer}.tabs button.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.panel{display:none}.panel.active{display:block}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:17px;box-shadow:0 2px 8px #18324708}.card h2,.card h3{margin:0 0 12px}.card h2{font-size:19px}.card h3{font-size:16px;color:var(--blue)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 13px}.field label{display:block;font-size:12px;color:var(--muted);font-weight:650;margin-bottom:4px}.field input,.field select{width:100%;padding:9px 10px;border:1px solid #cbd7df;border-radius:8px;background:#fff;color:var(--ink);font:inherit}.field small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.unit{display:flex;align-items:center;gap:6px}.unit input{min-width:0}.unit span{font-size:12px;color:var(--muted);white-space:nowrap}
+.results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}.metric{background:#f0f6f8;border-radius:9px;padding:10px}.metric b{display:block;font-size:20px;color:var(--blue);line-height:1.25}.metric span{font-size:11px;color:var(--muted)}
+.formula{background:#f6f8fa;border-left:3px solid var(--teal);padding:10px 12px;border-radius:6px;margin-top:10px;font-size:13px}.formula code{font-family:ui-monospace,monospace;color:#14596c;white-space:normal}
+.diagram{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px;margin:16px 0}.diagram svg{width:100%;min-width:760px;height:auto}.unitbox{fill:#eaf3f7;stroke:#27718b;stroke-width:2}.unitbox.hot{fill:#e6f5f2;stroke:#168b83}.unitbox text{font-size:13px;fill:#183247;text-anchor:middle}.pipe{stroke:#3e8096;stroke-width:3;fill:none;marker-end:url(#arr)}.flow{stroke-dasharray:8 7;animation:dash 1.5s linear infinite}@keyframes dash{to{stroke-dashoffset:-30}}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left}th{color:var(--muted);font-size:11px;text-transform:uppercase}
+details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:700;color:var(--blue)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.actions button{border:0;border-radius:8px;padding:10px 14px;background:var(--blue);color:white;font-weight:650;cursor:pointer}.actions button.secondary{background:#e8eef2;color:var(--ink)}
+.warn{color:#8c4c0c}.good{color:#16715e}.bad{color:var(--red)}
+footer{color:var(--muted);font-size:12px;margin-top:20px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.results{grid-template-columns:repeat(2,minmax(0,1fr))}.fields{grid-template-columns:1fr 1fr}}
+@media print{body{background:white}header{padding:18px}.tabs,.actions{display:none}.panel{display:block!important;break-inside:avoid}.card{box-shadow:none;break-inside:avoid}main{max-width:none}.diagram svg{min-width:0}}
+</style>
+</head>
+<body>
+<header><h1>Pré-dimensionnement d’une unité d’eau déminéralisée</h1><p>De l’analyse d’eau brute aux prétraitements, UF, osmose inverse et chaîne échangeuse d’ions cationique–dégazage–anionique. Outil pédagogique de calcul préliminaire, modifiable et exportable en PDF.</p></header>
+<main>
+<div class="notice"><b>Important — pré-dimensionnement uniquement.</b> Les résultats ne constituent pas une note de calcul d’exécution. Les choix finaux doivent être validés avec les analyses complètes, les normes locales, les courbes fabricants et une projection logicielle RO/UF. Les pressions, flux, capacités de résine et seuils proposés sont des hypothèses à renseigner, pas des garanties de performance.</div>
+<div class="actions"><button onclick="window.print()">Imprimer / Enregistrer en PDF</button><button class="secondary" onclick="resetAll()">Réinitialiser les valeurs</button></div>
+<div class="tabs">
+<button class="active" data-tab="feed">1. Eau brute</button><button data-tab="pretreat">2. Prétraitement</button><button data-tab="uf">3. Ultrafiltration</button><button data-tab="ro">4. Osmose inverse</button><button data-tab="ix">5. Déminéralisation</button><button data-tab="summary">6. Synthèse</button>
+</div>
+
+<section id="feed" class="panel active">
+<div class="grid">
+<div class="card"><h2>Débit et conditions d’entrée</h2><div class="fields">
+<div class="field"><label>Débit net demandé</label><div class="unit"><input id="qprod" type="number" value="10" min="0.1" step="0.1"><span>m³/h</span></div></div>
+<div class="field"><label>Température eau brute</label><div class="unit"><input id="temp" type="number" value="20" step="0.5"><span>°C</span></div></div>
+<div class="field"><label>TDS eau brute</label><div class="unit"><input id="tds" type="number" value="500" min="0"><span>mg/L</span></div></div>
+<div class="field"><label>pH eau brute</label><input id="ph" type="number" value="7.5" step="0.1"></div>
+<div class="field"><label>Débit disponible / fonctionnement</label><div class="unit"><input id="hours" type="number" value="20" min="1" max="24"><span>h/j</span></div></div>
+<div class="field"><label>Marge de capacité</label><div class="unit"><input id="margin" type="number" value="10" min="0"><span>%</span></div></div>
+<div class="field"><label>Turbidité</label><div class="unit"><input id="turb" type="number" value="10" min="0"><span>NTU</span></div></div>
+<div class="field"><label>SDI15 (si connu)</label><input id="sdi" type="number" value="4" step="0.1"></div>
+</div><div class="formula"><b>Débit de calcul :</b> <code>Qdesign = Qnet × (1 + marge/100) × 24 / heures de marche</code> si le débit net est exprimé par heure de marche souhaitée. Ici, Qnet est le débit instantané de production demandé pendant les heures de marche ; vérifier votre définition de capacité.</div></div>
+<div class="card"><h2>Analyse ionique (mg/L)</h2><p style="font-size:12px;color:var(--muted)">Saisir les concentrations. La somme ionique doit être cohérente avec le TDS. Les ions servent au bilan équivalent et à l’estimation de la charge des résines.</p><div class="fields">
+<div class="field"><label>Ca²⁺</label><input id="ca" type="number" value="80"></div><div class="field"><label>Mg²⁺</label><input id="mg" type="number" value="20"></div>
+<div class="field"><label>Na⁺</label><input id="na" type="number" value="60"></div><div class="field"><label>K⁺</label><input id="k" type="number" value="5"></div>
+<div class="field"><label>HCO₃⁻</label><input id="hco3" type="number" value="180"></div><div class="field"><label>Cl⁻</label><input id="cl" type="number" value="80"></div>
+<div class="field"><label>SO₄²⁻</label><input id="so4" type="number" value="40"></div><div class="field"><label>NO₃⁻</label><input id="no3" type="number" value="10"></div>
+<div class="field"><label>Silice (en SiO₂)</label><input id="sio2" type="number" value="15"></div><div class="field"><label>CO₂ libre</label><div class="unit"><input id="co2" type="number" value="8"><span>mg/L</span></div></div>
+</div><div id="ioncheck" class="formula">Bilan ionique calculé automatiquement.</div></div>
+</div></section>
+
+<section id="pretreat" class="panel">
+<div class="grid">
+<div class="card"><h2>Filtre à sable</h2><div class="fields">
+<div class="field"><label>Vitesse de filtration retenue</label><div class="unit"><input id="vsand" value="10" type="number" step=".5"><span>m/h</span></div><small>Hypothèse courante à confirmer selon média et qualité d’eau.</small></div>
+<div class="field"><label>Diamètre unitaire</label><div class="unit"><input id="dsand" value="2" type="number" step=".1"><span>m</span></div></div>
+<div class="field"><label>Nombre de filtres en service</label><input id="nsand" value="1" type="number" min="1"></div>
+</div><div id="sandout" class="results"></div><div class="formula"><code>A = Q / v</code> ; <code>D = √(4A / π)</code>. Prévoir une unité de secours ou une capacité de filtration maintenue pendant lavage selon le niveau de disponibilité requis. Le lavage se dimensionne séparément à partir du média et des prescriptions fournisseur.</div></div>
+<div class="card"><h2>Filtre à charbon actif</h2><div class="fields">
+<div class="field"><label>Vitesse superficielle</label><div class="unit"><input id="vcarbon" value="10" type="number"><span>m/h</span></div></div>
+<div class="field"><label>Temps de contact EBCT</label><div class="unit"><input id="ebct" value="10" type="number"><span>min</span></div></div>
+<div class="field"><label>Hauteur de lit</label><div class="unit"><input id="hcarbon" value="1.2" type="number" step=".1"><span>m</span></div></div>
+</div><div id="carbonout" class="results"></div><div class="formula"><code>A = Q / v</code> ; <code>Vlit = Q × EBCT / 60</code> ; <code>H = Vlit / A</code>. Le volume calculé par EBCT et la surface par vitesse doivent être comparés : retenir l’enveloppe dimensionnante. Le charbon élimine surtout oxydants et composés adsorbables ; prévoir désinfection/maîtrise microbiologique et remplacement.</div></div>
+<div class="card"><h2>Filtre à poches</h2><div class="fields">
+<div class="field"><label>Maille / finesse nominale</label><select id="bagmic"><option>1</option><option selected>5</option><option>10</option><option>25</option><option>50</option><option>100</option></select></div>
+<div class="field"><label>Débit admissible par poche</label><div class="unit"><input id="bagflow" value="10" type="number"><span>m³/h/poche</span></div></div>
+<div class="field"><label>Coefficient d’encrassement</label><input id="bagfactor" type="number" value="0.7" step=".05"></div>
+<div class="field"><label>Nombre de corps en parallèle</label><input id="baghousings" type="number" value="1" min="1"></div>
+</div><div id="bagout" class="results"></div><div class="formula"><code>Npoches = plafond(Q / (débit/poche × facteur))</code>. La maille en µm ne suffit pas à garantir la rétention : préciser nominale/absolue, matériau, compatibilité chimique, perte de charge initiale/finale et surface utile auprès du fabricant.</div></div>
+<div class="card"><h2>Paramètres de qualité à confirmer</h2><p>En amont d’une RO, vérifier notamment SDI15, turbidité, chlore libre après charbon, fer, manganèse, aluminium, silice, dureté, alcalinité, sulfate, baryum/strontium, température, pH et potentiel d’entartrage. Le filtre à poche protège les équipements contre les particules résiduelles ; il ne remplace pas une UF.</p></div>
+</div></section>
+
+<section id="uf" class="panel"><div class="grid">
+<div class="card"><h2>Ultrafiltration (UF)</h2><div class="fields">
+<div class="field"><label>Flux net de calcul UF</label><div class="unit"><input id="uflux" value="55" type="number"><span>LMH</span></div><small>LMH = L/m²/h ; flux dépendant de l’eau, température et nettoyage.</small></div>
+<div class="field"><label>Surface par module</label><div class="unit"><input id="ufarea" value="55" type="number"><span>m²</span></div></div>
+<div class="field"><label>Facteur disponibilité / relaxation</label><input id="ufavail" value="0.9" type="number" step=".01"></div>
+<div class="field"><label>Récupération UF</label><div class="unit"><input id="ufrec" value="95" type="number"><span>%</span></div></div>
+</div><div id="ufout" class="results"></div><div class="formula"><code>AUF = Qperm × 1000 / (J × disponibilité)</code> ; <code>Nmodules = plafond(AUF / surface module)</code> ; <code>Qalim = Qperm / récupération</code>. Dimensionner aussi les trains, séquences filtration/contre-lavage, CEB/CIP, flux de lavage, air scour, TMP et redondance selon fournisseur.</div></div>
+<div class="card"><h2>Pression transmembranaire et exploitation</h2><p>La TMP est approximativement la pression moyenne côté alimentation moins la pression perméat, corrigée des pertes de charge selon la configuration. Suivre TMP normalisée, perméabilité, turbidité perméat et intégrité des fibres. Une hausse progressive de TMP à débit corrigé indique généralement un encrassement ; un changement brutal peut signaler une rupture/intégrité dégradée.</p><div class="formula"><code>TMP ≈ (Pentrée + Psortie)/2 − Pperméat</code> pour une configuration conventionnelle en pression. Vérifier la définition exacte du constructeur.</div></div>
+</div></section>
+
+<section id="ro" class="panel"><div class="grid">
+<div class="card"><h2>Osmose inverse — paramètres</h2><div class="fields">
+<div class="field"><label>Récupération RO par passe</label><div class="unit"><input id="recovery" value="75" type="number"><span>%</span></div></div>
+<div class="field"><label>Flux de conception membrane</label><div class="unit"><input id="roflux" value="18" type="number"><span>LMH</span></div><small>Valeur indicative ; projection constructeur indispensable.</small></div>
+<div class="field"><label>Surface par élément</label><div class="unit"><input id="roarea" value="37" type="number"><span>m²</span></div></div>
+<div class="field"><label>Éléments par tube de pression</label><input id="elements" value="6" type="number"></div>
+<div class="field"><label>Nombre de passes RO</label><select id="passes"><option value="1" selected>1 passe</option><option value="2">2 passes</option></select></div>
+<div class="field"><label>Rejet salin nominal membrane</label><div class="unit"><input id="saltrej" value="99.5" type="number" step=".1"><span>%</span></div></div>
+<div class="field"><label>Pression d'alimentation disponible / visée</label><div class="unit"><input id="feedp" value="12" type="number" step=".1"><span>bar</span></div></div>
+<div class="field"><label>Coefficient TDS → pression osmotique</label><div class="unit"><input id="osmcoef" value="0.00075" type="number" step=".00001"><span>bar/(mg/L)</span></div><small>Approximation eau salée diluée ; dépend de la composition.</small></div>
+<div class="field"><label>Rendement pompe</label><div class="unit"><input id="pumpeff" value="75" type="number"><span>%</span></div></div>
+<div class="field"><label>Rendement moteur</label><div class="unit"><input id="motoreff" value="92" type="number"><span>%</span></div></div>
+</div><div id="roout" class="results"></div><div class="formula"><b>Bilan :</b> <code>Qperm = Qalim × R</code> ; <code>Qconc = Qalim − Qperm</code>. <b>Surface :</b> <code>A = Qperm × 1000 / J</code> ; <code>Nelements = plafond(A / Aélément)</code>. <b>Pression osmotique approximative :</b> <code>π ≈ k × TDS</code>. La pression requise réelle doit vaincre la pression osmotique nette (alimentation moins perméat), les pertes de charge et la contre-pression, avec correction de température et concentration le long des canaux.</div></div>
+<div class="card"><h2>Pompe haute pression / surpression</h2><div id="pumpout" class="results"></div><div class="formula"><code>P hydraulique (kW) = Q (m³/h) × ΔP (bar) / 36</code> ; <code>P arbre = P hydraulique / ηpompe</code> ; <code>P électrique = P arbre / ηmoteur</code>. Pour une pompe de surpression UF/RO, prendre le débit et la pression différentielle au point de fonctionnement réel, pas seulement la pression statique. Inclure pertes, NPSH, densité, marge et courbe constructeur.</div><p style="font-size:12px;color:var(--muted)">Le nombre d’éléments calculé par surface est un total théorique. Il faut ensuite répartir les éléments dans les tubes et étages selon le débit de concentrat minimal, le flux par élément, le taux de récupération par étage, le débit de cross-flow et les limites du fabricant.</p></div>
+<div class="card"><h2>Facteur de correction température</h2><div class="fields">
+<div class="field"><label>Température de référence</label><div class="unit"><input id="tref" value="25" type="number"><span>°C</span></div></div>
+<div class="field"><label>TCF approximatif à votre température</label><input id="tcf" type="number" value="1" step=".01" readonly></div>
+</div><p>La perméabilité de la membrane augmente généralement avec la température. Cette page affiche un facteur indicatif très simplifié et ne l’utilise pas comme substitut au TCF fabricant. Le facteur réel doit être extrait de la documentation du modèle d’élément.</p></div>
+<div class="card"><h2>Deuxième passe</h2><p>Si deux passes sont sélectionnées, le calcul affiche une estimation de débit produit et de TDS après deux rejets successifs idéalisés. En pratique, la deuxième passe reçoit le perméat de la première ; son pH, son CO₂, sa pression osmotique, son taux de récupération et ses besoins de correction chimique sont différents. Le CO₂ non ionisé traverse souvent plus facilement les membranes que les sels : une déminéralisation finale peut rester nécessaire.</p></div>
+</div></section>
+
+<section id="ix" class="panel"><div class="grid">
+<div class="card"><h2>Échangeur cationique fort (SAC)</h2><div class="fields">
+<div class="field"><label>Capacité utile résine cationique</label><div class="unit"><input id="catcap" value="1.2" type="number" step=".1"><span>eq/L résine</span></div></div>
+<div class="field"><label>Fraction de capacité exploitable</label><input id="catuse" value="0.65" type="number" step=".05"></div>
+<div class="field"><label>Cycle souhaité</label><div class="unit"><input id="cycle" value="12" type="number"><span>h</span></div></div>
+<div class="field"><label>Vitesse service maximale retenue</label><div class="unit"><input id="svcat" value="30" type="number"><span>BV/h</span></div></div>
+</div><div id="catout" class="results"></div><div class="formula"><code>Charge (eq/h) = Q (m³/h) × somme cations (meq/L)</code> ; <code>Vrésine = charge × durée cycle / (capacité utile × fraction utilisable)</code>. Avec mg/L : <code>meq/L = mg/L ÷ poids équivalent (mg/meq)</code>. Le volume final est le maximum entre contrainte de capacité et contrainte hydraulique (BV/h).</div></div>
+<div class="card"><h2>Tour de dégazage CO₂</h2><div class="fields">
+<div class="field"><label>CO₂ entrant dégazeur</label><div class="unit"><input id="co2in" value="8" type="number"><span>mg/L</span></div></div>
+<div class="field"><label>Rendement d’élimination visé</label><div class="unit"><input id="co2rem" value="90" type="number"><span>%</span></div></div>
+<div class="field"><label>Charge hydraulique de calcul</label><div class="unit"><input id="degload" value="30" type="number"><span>m³/m²/h</span></div></div>
+<div class="field"><label>Hauteur garniture (hypothèse)</label><div class="unit"><input id="degh" value="3" type="number"><span>m</span></div></div>
+</div><div id="degout" class="results"></div><div class="formula"><code>CO₂sortie = CO₂entrée × (1 − rendement)</code> ; <code>Acolonne = Q / charge hydraulique</code>. Ce calcul ne dimensionne pas le transfert gaz-liquide : hauteur de garnissage, diamètre, rapport air/eau, perte de charge, ventilateur et efficacité doivent être calculés par méthode HTU/NTU ou logiciel fournisseur, avec alcalinité/pH/CO₂ réel.</div></div>
+<div class="card"><h2>Échangeur anionique fort (SBA)</h2><div class="fields">
+<div class="field"><label>Capacité utile résine anionique</label><div class="unit"><input id="ancap" value="0.8" type="number" step=".1"><span>eq/L résine</span></div></div>
+<div class="field"><label>Fraction de capacité exploitable</label><input id="anuse" value="0.6" type="number" step=".05"></div>
+<div class="field"><label>Cycle souhaité</label><div class="unit"><input id="ancycle" value="12" type="number"><span>h</span></div></div>
+<div class="field"><label>Vitesse service maximale</label><div class="unit"><input id="svan" value="20" type="number"><span>BV/h</span></div></div>
+</div><div id="anout" class="results"></div><div class="formula"><code>Charge anions (eq/h) = Q × somme anions (meq/L)</code> ; <code>Vrésine = charge × cycle / (capacité × fraction utilisable)</code>. Pour le lit anionique après dégazage, retirer le CO₂ éliminé du bilan anionique équivalent si le CO₂ était converti en bicarbonate/carbonate dans l’analyse. Silice et CO₂ résiduel peuvent gouverner l’épuisement et la qualité finale : utiliser les capacités opératoires réelles du fournisseur.</div></div>
+<div class="card"><h2>Qualité finale et configuration</h2><p>La chaîne cationique–dégazeur–anionique est typiquement une déminéralisation en deux lits. Pour une eau de très haute pureté, une résine lit mélangé (polissage), une EDI ou une seconde étape peuvent être nécessaires. Contrôler conductivité résistivité, silice, sodium et fuite ionique. Le choix dépend de la qualité demandée, de la charge ionique et de l’usage de l’eau.</p></div>
+</div></section>
+
+<section id="summary" class="panel">
+<div class="card"><h2>Synthèse du pré-dimensionnement</h2><div id="summaryout"></div></div>
+<div class="card" style="margin-top:16px"><h2>Schéma de procédé dynamique</h2><p>Les débits et principaux résultats se mettent à jour lorsque vous modifiez les paramètres.</p><div class="diagram"><svg viewBox="0 0 1100 245" role="img" aria-label="Schéma de procédé eau déminéralisée"><defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#3e8096"/></marker></defs>
+<path class="pipe flow" d="M105 88 H155 M275 88 H320 M440 88 H485 M605 88 H650 M770 88 H815 M935 88 H975"/>
+<rect class="unitbox" x="10" y="52" width="95" height="72" rx="9"/><text x="57" y="80">Eau brute</text><text x="57" y="101" id="svgq">10 m³/h</text>
+<rect class="unitbox" x="155" y="52" width="120" height="72" rx="9"/><text x="215" y="80">Sable</text><text x="215" y="101">Filtration</text>
+<rect class="unitbox" x="320" y="52" width="120" height="72" rx="9"/><text x="380" y="80">Charbon</text><text x="380" y="101">Actif</text>
+<rect class="unitbox" x="485" y="52" width="120" height="72" rx="9"/><text x="545" y="80">Poche</text><text x="545" y="101" id="svbag">5 µm</text>
+<rect class="unitbox hot" x="650" y="52" width="120" height="72" rx="9"/><text x="710" y="80">UF</text><text x="710" y="101" id="svuf">— modules</text>
+<rect class="unitbox hot" x="815" y="52" width="120" height="72" rx="9"/><text x="875" y="80">RO</text><text x="875" y="101" id="svro">— éléments</text>
+<rect class="unitbox hot" x="975" y="52" width="115" height="72" rx="9"/><text x="1032" y="78">Cation /</text><text x="1032" y="96">dégazage /</text><text x="1032" y="113">anion</text>
+<path class="pipe" d="M875 124 V172 H940"/><text x="885" y="190" font-size="12" fill="#a83d3d">Concentrat RO</text>
+<path class="pipe" d="M1032 124 V172 H1070"/><text x="985" y="211" font-size="12" fill="#168b83">Eau démin.</text>
+<path class="pipe" d="M710 124 V172 H650"/><text x="580" y="190" font-size="12" fill="#607482">Eaux de lavage UF</text>
+</svg></div>
+<div class="formula"><b>Lecture du schéma :</b> le prétraitement protège les membranes ; l’UF réduit les particules et colloïdes ; la RO retire l’essentiel des sels dissous ; les échangeurs d’ions assurent le polissage déminéralisant. Les rejets de lavage, concentrat et régénération doivent être collectés et traités selon les règles du site.</div></div>
+<div class="card" style="margin-top:16px"><h2>Hypothèses et limites à lever avant conception</h2><ul>
+<li>Analyse complète et équilibrée : cations/anions, alcalinité, dureté, silice, fer, manganèse, bore, matières organiques, chlore, température et variabilité saisonnière.</li>
+<li>Projection RO par fabricant : flux par élément, récupération par étage, pression, qualité perméat, risque de scaling, antiscalant/acide, nombre de tubes et répartition.</li>
+<li>UF : type de membrane, flux net, TMP, lavage, CEB/CIP, disponibilité et redondance.</li>
+<li>Filtres : granulométrie et profondeur du média, vitesse de lavage, perte de charge, durée de cycle, nombre de filtres et disponibilité pendant lavage.</li>
+<li>Résines : capacité opératoire selon régénération, fuite admissible, silice/CO₂, débit de service, expansion au lavage, consommations acide/soude et neutralisation des effluents.</li>
+<li>Pompes : courbes Q-H, rendement, NPSH disponible/requis, pertes de charge, matériaux, variateur et point de fonctionnement.</li>
+</ul></div></section>
+<footer>Outil autonome hors ligne — les valeurs saisies restent dans votre navigateur et ne sont pas envoyées. Les formules simplifiées sont indiquées à titre de première estimation ; validation par ingénieur procédés et fabricants indispensable.</footer>
+</main>
+<script>
+const ids=['qprod','temp','tds','ph','hours','margin','turb','sdi','ca','mg','na','k','hco3','cl','so4','no3','sio2','co2','vsand','dsand','nsand','vcarbon','ebct','hcarbon','bagmic','bagflow','bagfactor','baghousings','uflux','ufarea','ufavail','ufrec','recovery','roflux','roarea','elements','passes','saltrej','feedp','osmcoef','pumpeff','motoreff','tref','catcap','catuse','cycle','svcat','co2in','co2rem','degload','degh','ancap','anuse','ancycle','svan'];
+const defaults={qprod:10,temp:20,tds:500,ph:7.5,hours:20,margin:10,turb:10,sdi:4,ca:80,mg:20,na:60,k:5,hco3:180,cl:80,so4:40,no3:10,sio2:15,co2:8,vsand:10,dsand:2,nsand:1,vcarbon:10,ebct:10,hcarbon:1.2,bagmic:5,bagflow:10,bagfactor:.7,baghousings:1,uflux:55,ufarea:55,ufavail:.9,ufrec:95,recovery:75,roflux:18,roarea:37,elements:6,passes:1,saltrej:99.5,feedp:12,osmcoef:.00075,pumpeff:75,motoreff:92,tref:25,catcap:1.2,catuse:.65,cycle:12,svcat:30,co2in:8,co2rem:90,degload:30,degh:3,ancap:.8,anuse:.6,ancycle:12,svan:20};
+const v=id=>Number(document.getElementById(id).value)||0;
+const ceil=x=>Math.ceil(x);
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('fr-FR',{maximumFractionDigits:d}):'—';
+const metric=(n,l)=>`<div class="metric"><b>${n}</b><span>${l}</span></div>`;
+const out=(id,html)=>document.getElementById(id).innerHTML=html;
+function meq(id,eqwt){return v(id)/eqwt}
+function calc(){
+ const q=v('qprod'), temp=v('temp'), tds=v('tds'), margin=v('margin'), hours=Math.max(v('hours'),1);
+ const qd=q*(1+margin/100)*24/hours;
+ const ca=meq('ca',20.04),mg=meq('mg',12.15),na=meq('na',22.99),k=meq('k',39.10);
+ const hco3=meq('hco3',61.02),cl=meq('cl',35.45),so4=meq('so4',48.03),no3=meq('no3',62.00);
+ const cations=ca+mg+na+k, anions=hco3+cl+so4+no3;
+ const ionerr=(cations+anions)>0?100*(cations-anions)/(cations+anions):0;
+ out('ioncheck',`Somme cations : <b>${fmt(cations,3)} meq/L</b> · Somme anions : <b>${fmt(anions,3)} meq/L</b> · Écart de balance : <b class="${Math.abs(ionerr)>10?'warn':'good'}">${fmt(ionerr,1)} %</b>. Un écart absolu élevé indique une analyse incomplète ou des unités/valeurs à vérifier.`);
+ const As=qd/v('vsand'), ds= Math.sqrt(4*As/(Math.PI*Math.max(v('nsand'),1)));
+ out('sandout',metric(fmt(As,2)+' m²','Surface totale sable')+metric(fmt(ds,2)+' m','Diamètre par filtre si partage égal')+metric(fmt(As/Math.max(v('nsand'),1),2)+' m²','Surface unitaire'));
+ const Ac=qd/v('vcarbon'), Veb=qd*v('ebct')/60, VbyH=Ac*v('hcarbon');
+ out('carbonout',metric(fmt(Ac,2)+' m²','Surface charbon')+metric(fmt(Veb,2)+' m³','Volume lit requis EBCT')+metric(fmt(VbyH,2)+' m³','Volume avec hauteur saisie'));
+ const bags=ceil(qd/(v('bagflow')*Math.max(v('bagfactor'),.01)));
+ out('bagout',metric(bags,'Nombre de poches estimé')+metric(v('bagmic')+' µm','Maille sélectionnée')+metric(ceil(bags/Math.max(v('baghousings'),1)),'Poches par corps (répartition égale)'));
+ const qUF=qd/Math.max(v('ufrec')/100,.01), ufA=qUF*1000/(Math.max(v('uflux'),.1)*Math.max(v('ufavail'),.01)), ufN=ceil(ufA/Math.max(v('ufarea'),.1));
+ out('ufout',metric(fmt(ufA,1)+' m²','Surface UF requise')+metric(ufN,'Modules UF estimés')+metric(fmt(qUF,2)+' m³/h','Débit alimentation UF'));
+ const rec=Math.min(Math.max(v('recovery')/100,.01),.95), qfeed=qUF/rec, qperm=qfeed*rec, qconc=qfeed-qperm;
+ const area=qperm*1000/Math.max(v('roflux'),.1), elements=ceil(area/Math.max(v('roarea'),.1)), vessels=ceil(elements/Math.max(v('elements'),1));
+ const saltpass=Math.max(0,1-v('saltrej')/100), tds1=tds*saltpass;
+ const pass2=v('passes')==2, tdsout=pass2?tds1*saltpass:tds1;
+ const pi=tds*v('osmcoef'), pperm=(tdsout*v('osmcoef')), dp=Math.max(v('feedp'),0);
+ const hyd=qfeed*dp/36, pel=hyd/(Math.max(v('pumpeff'),1)/100)/(Math.max(v('motoreff'),1)/100);
+ out('roout',metric(fmt(qfeed,2)+' m³/h','Débit RO alimentation')+metric(fmt(qperm,2)+' m³/h','Perméat RO')+metric(fmt(qconc,2)+' m³/h','Concentrat RO')+metric(fmt(area,1)+' m²','Surface membranaire')+metric(elements,'Éléments RO théoriques')+metric(vessels,'Tubes de pression estimés')+metric(fmt(tdsout,2)+' mg/L','TDS idéalisé après '+(pass2?'2 passes':'1 passe'))+metric(fmt(pi,2)+' bar','Pression osmotique brute estimée')+metric(fmt(pi-pperm,2)+' bar','Différence osmotique simplifiée'));
+ out('pumpout',metric(fmt(hyd,2)+' kW','Puissance hydraulique à ΔP saisi')+metric(fmt(pel,2)+' kW','Puissance électrique estimée')+metric(fmt(qfeed,2)+' m³/h','Débit pompe pris au calcul')+metric(fmt(dp,1)+' bar','ΔP utilisé (pression saisie)'));
+ document.getElementById('tcf').value=fmt(Math.pow(1.025,(temp-v('tref'))),3);
+ const catload=qd*cations, catvolCap=catload*v('cycle')/(Math.max(v('catcap')*1000*v('catuse'),.001));
+ const catvolHyd=qd/Math.max(v('svcat'),.1), catvol=Math.max(catvolCap,catvolHyd);
+ out('catout',metric(fmt(catload,2)+' eq/h','Charge cationique estimée')+metric(fmt(catvolCap,2)+' m³','Volume par capacité')+metric(fmt(catvol,2)+' m³','Volume résine retenu'));
+ const co2out=v('co2in')*(1-v('co2rem')/100), degA=qd/Math.max(v('degload'),.1);
+ out('degout',metric(fmt(co2out,2)+' mg/L','CO₂ résiduel estimé')+metric(fmt(degA,2)+' m²','Section colonne indicative')+metric(fmt(v('degh'),1)+' m','Hauteur de garnissage saisie'));
+ const co2meq=co2out/22; const anload=qd*Math.max(0,anions-co2meq), anvolCap=anload*v('ancycle')/(Math.max(v('ancap')*1000*v('anuse'),.001));
+ const anvolHyd=qd/Math.max(v('svan'),.1), anvol=Math.max(anvolCap,anvolHyd);
+ out('anout',metric(fmt(anload,2)+' eq/h','Charge anionique corrigée CO₂ (indicative)')+metric(fmt(anvolCap,2)+' m³','Volume par capacité')+metric(fmt(anvol,2)+' m³','Volume résine retenu'));
+ document.getElementById('svgq').textContent=fmt(qd,1)+' m³/h';
+ document.getElementById('svbag').textContent=v('bagmic')+' µm';
+ document.getElementById('svuf').textContent=ufN+' modules';
+ document.getElementById('svro').textContent=elements+' éléments';
+ out('summaryout',`<table><thead><tr><th>Étape</th><th>Résultat principal</th><th>Valeur</th></tr></thead><tbody>
+ <tr><td>Débit de calcul</td><td>Débit de conception</td><td>${fmt(qd,2)} m³/h</td></tr>
+ <tr><td>Filtre sable</td><td>Surface totale</td><td>${fmt(As,2)} m²</td></tr>
+ <tr><td>Charbon actif</td><td>Surface / volume EBCT</td><td>${fmt(Ac,2)} m² / ${fmt(Veb,2)} m³</td></tr>
+ <tr><td>Filtre poches</td><td>Maille / nombre poches</td><td>${v('bagmic')} µm / ${bags}</td></tr>
+ <tr><td>UF</td><td>Surface / modules</td><td>${fmt(ufA,1)} m² / ${ufN}</td></tr>
+ <tr><td>RO</td><td>Récupération / éléments / tubes</td><td>${fmt(rec*100,1)} % / ${elements} / ${vessels}</td></tr>
+ <tr><td>RO concentrat</td><td>Débit de rejet</td><td>${fmt(qconc,2)} m³/h</td></tr>
+ <tr><td>Pompe RO</td><td>Puissance électrique estimée</td><td>${fmt(pel,2)} kW</td></tr>
+ <tr><td>Cationique</td><td>Volume de résine</td><td>${fmt(catvol,2)} m³</td></tr>
+ <tr><td>Dégazage</td><td>CO₂ résiduel / section</td><td>${fmt(co2out,2)} mg/L / ${fmt(degA,2)} m²</td></tr>
+ <tr><td>Anionique</td><td>Volume de résine</td><td>${fmt(anvol,2)} m³</td></tr>
+ </tbody></table><p><b>Vérification :</b> bilan ionique écart ${fmt(ionerr,1)} %. ${Math.abs(ionerr)>10?'<span class="warn">Analyse ionique à compléter/corriger avant tout dimensionnement résine.</span>':'Le bilan ionique est à confirmer avec les autres espèces et l’alcalinité.'}</p>`);
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active');if(b.dataset.tab==='summary')calc()}));
+document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',calc));
+function resetAll(){for(const id of ids){const el=document.getElementById(id);if(el && defaults[id]!==undefined)el.value=defaults[id]}calc()}
+calc();
+</script>
+</body></html>
